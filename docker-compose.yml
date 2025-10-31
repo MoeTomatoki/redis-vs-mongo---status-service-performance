@@ -1,0 +1,65 @@
+version: '3.8'
+services:
+  # MongoDB
+  mongodb:
+    image: mongo:6.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./data/mongo:/data/db
+    networks:
+      - status-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  # Redis
+  redis:
+    image: redis:7.0-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+    networks:
+      - status-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+
+  # Тестовое приложение
+  status-tester:
+    build: 
+      context: ./tester
+      dockerfile: Dockerfile
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - status-network
+    volumes:
+      - ./scripts:/app/scripts
+      - ./results:/app/results
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017
+      - REDIS_URL=redis://redis:6379
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+networks:
+  status-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  redis-data:
